@@ -29,7 +29,7 @@ cmake --build build
 ## Progress
 
 - [x] Day 1: project structure, menu, `Person` / `Client` / `Photographer` classes
-- [ ] Day 2: booking and photographer availability check
+- [x] Day 2: booking and photographer availability check
 - [ ] Day 3: prepayment and photo shoot
 - [ ] Day 4: selection, processing, delivery, cancellation
 - [ ] Day 5: search, sorting, action history, saving to file
