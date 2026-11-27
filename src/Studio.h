@@ -52,6 +52,12 @@ public:
         return it == photographers_.end() ? nullptr : &*it;
     }
 
+    Booking* findBooking(int id) {
+        auto it = std::find_if(bookings_.begin(), bookings_.end(),
+                               [id](const Booking& b) { return b.id() == id; });
+        return it == bookings_.end() ? nullptr : &*it;
+    }
+
     bool isAvailable(int photographerId, const std::string& date, int startHour, int hours) const {
         auto it = busy_.find(photographerId);
         if (it == busy_.end()) return true;
