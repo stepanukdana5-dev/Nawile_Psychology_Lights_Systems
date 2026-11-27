@@ -103,6 +103,72 @@ void listBookings(const Studio& studio) {
     }
 }
 
+Booking* chooseBooking(Studio& studio) {
+    Booking* booking = studio.findBooking(readInt("Booking id: "));
+    if (!booking) std::cout << "Booking not found.\n";
+    return booking;
+}
+
+double readMoney(const std::string& prompt) {
+    double value;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            return value;
+        }
+        if (std::cin.eof()) std::exit(0);
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Error: please enter an amount.\n";
+    }
+}
+
+void makePrepayment(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    std::cout << "Full price: " << money(booking->price()) << " UAH, minimum prepayment: "
+              << money(booking->minPrepayment()) << " UAH\n";
+    double amount = readMoney("Amount: ");
+    try {
+        booking->prepay(amount);
+        std::cout << "Prepayment accepted. Status: " << statusName(booking->status()) << "\n";
+    } catch (const std::exception& e) {
+        std::cout << "Prepayment failed: " << e.what() << "\n";
+    }
+}
+
+void conductShoot(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    int count = readInt("Number of photos taken: ");
+    try {
+        booking->conductShoot(count);
+        std::cout << "Photo shoot done, " << booking->photos().size() << " photos saved. Status: "
+                  << statusName(booking->status()) << "\n";
+    } catch (const std::exception& e) {
+        std::cout << "Photo shoot failed: " << e.what() << "\n";
+    }
+}
+
+void showBookingDetails(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    booking->print();
+    std::cout << "\n";
+    const Client* client = studio.findClient(booking->clientId());
+    const Photographer* photographer = studio.findPhotographer(booking->photographerId());
+    if (client) std::cout << "Client: " << client->name() << ", phone " << client->phone() << "\n";
+    if (photographer) std::cout << "Photographer: " << photographer->name() << "\n";
+    if (booking->photos().empty()) {
+        std::cout << "No photos yet.\n";
+        return;
+    }
+    std::cout << "Photos (" << booking->photos().size() << "):";
+    for (const auto& photo : booking->photos()) std::cout << " " << photo.fileName();
+    std::cout << "\n";
+}
+
 int main() {
     Studio studio;
 
@@ -115,6 +181,9 @@ int main() {
                   << "5. Photographer free hours\n"
                   << "6. Create booking\n"
                   << "7. List bookings\n"
+                  << "8. Make prepayment\n"
+                  << "9. Conduct photo shoot\n"
+                  << "10. Booking details\n"
                   << "0. Exit\n";
 
         switch (readInt("Your choice: ")) {
@@ -125,6 +194,9 @@ int main() {
             case 5: showFreeHours(studio); break;
             case 6: createBooking(studio); break;
             case 7: listBookings(studio); break;
+            case 8: makePrepayment(studio); break;
+            case 9: conductShoot(studio); break;
+            case 10: showBookingDetails(studio); break;
             case 0: std::cout << "Goodbye!\n"; return 0;
             default: std::cout << "No such option.\n";
         }
