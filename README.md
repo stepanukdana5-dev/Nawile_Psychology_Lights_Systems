@@ -31,6 +31,6 @@ cmake --build build
 - [x] Day 1: project structure, menu, `Person` / `Client` / `Photographer` classes
 - [x] Day 2: booking and photographer availability check
 - [x] Day 3: prepayment and photo shoot
-- [ ] Day 4: selection, processing, delivery, cancellation
+- [x] Day 4: selection, processing, delivery, cancellation
 - [ ] Day 5: search, sorting, action history, saving to file
 - [ ] Day 6: demo scenario, bug fixes

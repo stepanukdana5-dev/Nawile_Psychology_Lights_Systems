@@ -164,9 +164,63 @@ void showBookingDetails(Studio& studio) {
         std::cout << "No photos yet.\n";
         return;
     }
-    std::cout << "Photos (" << booking->photos().size() << "):";
-    for (const auto& photo : booking->photos()) std::cout << " " << photo.fileName();
-    std::cout << "\n";
+    std::cout << "Photos sorted by rating (" << booking->photos().size() << "):\n";
+    for (const auto& photo : booking->photosByRating()) std::cout << "  " << photo.info() << "\n";
+    if (booking->photosInQueue() > 0)
+        std::cout << "Waiting for processing: " << booking->photosInQueue() << "\n";
+}
+
+void selectPhotos(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    int count = readInt("How many best photos to select: ");
+    try {
+        booking->selectPhotos(count);
+        std::cout << count << " photos with the highest rating selected and added to the processing queue.\n";
+    } catch (const std::exception& e) {
+        std::cout << "Selection failed: " << e.what() << "\n";
+    }
+}
+
+void processPhotos(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    if (booking->status() == BookingStatus::Selected)
+        std::cout << "Photos in queue: " << booking->photosInQueue() << "\n";
+    int count = readInt("How many photos to process now: ");
+    try {
+        int done = booking->processPhotos(count);
+        std::cout << done << " photos processed, " << booking->photosInQueue() << " left. Status: "
+                  << statusName(booking->status()) << "\n";
+    } catch (const std::exception& e) {
+        std::cout << "Processing failed: " << e.what() << "\n";
+    }
+}
+
+void deliverMaterials(Studio& studio) {
+    Booking* booking = chooseBooking(studio);
+    if (!booking) return;
+    std::cout << "Remaining payment: " << money(booking->remainingPayment()) << " UAH\n";
+    double amount = readMoney("Amount: ");
+    try {
+        booking->deliver(amount);
+        int selected = 0;
+        for (const auto& photo : booking->photos()) selected += photo.selected();
+        std::cout << "Payment complete. " << selected << " processed photos delivered to the client. Status: "
+                  << statusName(booking->status()) << "\n";
+    } catch (const std::exception& e) {
+        std::cout << "Delivery failed: " << e.what() << "\n";
+    }
+}
+
+void cancelBooking(Studio& studio) {
+    int id = readInt("Booking id: ");
+    try {
+        studio.cancelBooking(id);
+        std::cout << "Booking cancelled, photographer time is free again. Prepayment is not refunded.\n";
+    } catch (const std::exception& e) {
+        std::cout << "Cancellation failed: " << e.what() << "\n";
+    }
 }
 
 int main() {
@@ -184,6 +238,10 @@ int main() {
                   << "8. Make prepayment\n"
                   << "9. Conduct photo shoot\n"
                   << "10. Booking details\n"
+                  << "11. Select best photos\n"
+                  << "12. Process photos\n"
+                  << "13. Final payment and delivery\n"
+                  << "14. Cancel booking\n"
                   << "0. Exit\n";
 
         switch (readInt("Your choice: ")) {
@@ -197,6 +255,10 @@ int main() {
             case 8: makePrepayment(studio); break;
             case 9: conductShoot(studio); break;
             case 10: showBookingDetails(studio); break;
+            case 11: selectPhotos(studio); break;
+            case 12: processPhotos(studio); break;
+            case 13: deliverMaterials(studio); break;
+            case 14: cancelBooking(studio); break;
             case 0: std::cout << "Goodbye!\n"; return 0;
             default: std::cout << "No such option.\n";
         }
