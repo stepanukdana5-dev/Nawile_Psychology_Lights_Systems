@@ -94,6 +94,14 @@ public:
         return bookings_.back();
     }
 
+    void cancelBooking(int bookingId) {
+        Booking* booking = findBooking(bookingId);
+        if (!booking) throw std::invalid_argument("booking not found");
+        booking->cancel();
+        for (int h = booking->startHour(); h < booking->startHour() + booking->hours(); ++h)
+            busy_[booking->photographerId()].erase({booking->date(), h});
+    }
+
 private:
     static bool isValidDate(const std::string& date) {
         if (date.size() != 10 || date[4] != '-' || date[7] != '-') return false;
