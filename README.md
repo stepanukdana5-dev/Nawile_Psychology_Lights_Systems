@@ -32,5 +32,5 @@ cmake --build build
 - [x] Day 2: booking and photographer availability check
 - [x] Day 3: prepayment and photo shoot
 - [x] Day 4: selection, processing, delivery, cancellation
-- [ ] Day 5: search, sorting, action history, saving to file
+- [x] Day 5: search, sorting, action history, saving to file
 - [ ] Day 6: demo scenario, bug fixes

@@ -4,3 +4,4 @@ cmake-build-*/
 *.o
 .vscode/
 .idea/
+report.txt
