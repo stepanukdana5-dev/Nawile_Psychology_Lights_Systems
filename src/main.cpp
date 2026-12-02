@@ -40,6 +40,7 @@ void addClient(Studio& studio) {
     std::string name = readLine("Client name: ");
     std::string phone = readLine("Phone: ");
     int id = studio.addClient(name, phone);
+    studio.log("Client " + name + " added with id " + std::to_string(id));
     std::cout << "Client added, id = " << id << "\n";
 }
 
@@ -87,6 +88,7 @@ void createBooking(Studio& studio) {
         std::cout << "Booking created: ";
         booking.print();
         std::cout << "\n";
+        studio.log("Booking " + std::to_string(booking.id()) + " created for " + date);
     } catch (const std::exception& e) {
         std::cout << "Booking failed: " << e.what() << "\n";
     }
@@ -132,6 +134,7 @@ void makePrepayment(Studio& studio) {
     double amount = readMoney("Amount: ");
     try {
         booking->prepay(amount);
+        studio.log("Booking " + std::to_string(booking->id()) + ": prepayment " + money(amount) + " UAH");
         std::cout << "Prepayment accepted. Status: " << statusName(booking->status()) << "\n";
     } catch (const std::exception& e) {
         std::cout << "Prepayment failed: " << e.what() << "\n";
@@ -144,6 +147,7 @@ void conductShoot(Studio& studio) {
     int count = readInt("Number of photos taken: ");
     try {
         booking->conductShoot(count);
+        studio.log("Booking " + std::to_string(booking->id()) + ": photo shoot, " + std::to_string(count) + " photos");
         std::cout << "Photo shoot done, " << booking->photos().size() << " photos saved. Status: "
                   << statusName(booking->status()) << "\n";
     } catch (const std::exception& e) {
@@ -176,6 +180,7 @@ void selectPhotos(Studio& studio) {
     int count = readInt("How many best photos to select: ");
     try {
         booking->selectPhotos(count);
+        studio.log("Booking " + std::to_string(booking->id()) + ": " + std::to_string(count) + " photos selected");
         std::cout << count << " photos with the highest rating selected and added to the processing queue.\n";
     } catch (const std::exception& e) {
         std::cout << "Selection failed: " << e.what() << "\n";
@@ -190,6 +195,7 @@ void processPhotos(Studio& studio) {
     int count = readInt("How many photos to process now: ");
     try {
         int done = booking->processPhotos(count);
+        studio.log("Booking " + std::to_string(booking->id()) + ": " + std::to_string(done) + " photos processed");
         std::cout << done << " photos processed, " << booking->photosInQueue() << " left. Status: "
                   << statusName(booking->status()) << "\n";
     } catch (const std::exception& e) {
@@ -204,6 +210,7 @@ void deliverMaterials(Studio& studio) {
     double amount = readMoney("Amount: ");
     try {
         booking->deliver(amount);
+        studio.log("Booking " + std::to_string(booking->id()) + ": final payment " + money(amount) + " UAH, delivered");
         int selected = 0;
         for (const auto& photo : booking->photos()) selected += photo.selected();
         std::cout << "Payment complete. " << selected << " processed photos delivered to the client. Status: "
@@ -217,9 +224,72 @@ void cancelBooking(Studio& studio) {
     int id = readInt("Booking id: ");
     try {
         studio.cancelBooking(id);
+        studio.log("Booking " + std::to_string(id) + " cancelled");
         std::cout << "Booking cancelled, photographer time is free again. Prepayment is not refunded.\n";
     } catch (const std::exception& e) {
         std::cout << "Cancellation failed: " << e.what() << "\n";
+    }
+}
+
+void printBookings(const std::vector<const Booking*>& list) {
+    if (list.empty()) {
+        std::cout << "Nothing found.\n";
+        return;
+    }
+    for (const auto* b : list) {
+        b->print();
+        std::cout << "\n";
+    }
+}
+
+void searchBookings(const Studio& studio) {
+    std::cout << "1. By client name\n2. By date\n3. By status\n";
+    switch (readInt("Search by: ")) {
+        case 1: printBookings(studio.searchByClientName(readLine("Client name or part of it: "))); break;
+        case 2: printBookings(studio.bookingsOnDate(readLine("Date (YYYY-MM-DD): "))); break;
+        case 3: {
+            std::cout << "0. Created\n1. Prepaid\n2. Shot\n3. Selected\n4. Processed\n5. Delivered\n6. Cancelled\n";
+            int status = readInt("Status: ");
+            if (status < 0 || status > 6) {
+                std::cout << "No such status.\n";
+                return;
+            }
+            printBookings(studio.bookingsWithStatus(static_cast<BookingStatus>(status)));
+            break;
+        }
+        default: std::cout << "No such option.\n";
+    }
+}
+
+void sortBookings(const Studio& studio) {
+    std::cout << "1. By date and time\n2. By price (highest first)\n";
+    switch (readInt("Sort by: ")) {
+        case 1: printBookings(studio.bookingsByDate()); break;
+        case 2: printBookings(studio.bookingsByPrice()); break;
+        default: std::cout << "No such option.\n";
+    }
+}
+
+void showHistory(const Studio& studio) {
+    std::stack<std::string> copy = studio.history();
+    if (copy.empty()) {
+        std::cout << "History is empty.\n";
+        return;
+    }
+    std::cout << "Latest actions first:\n";
+    while (!copy.empty()) {
+        std::cout << "- " << copy.top() << "\n";
+        copy.pop();
+    }
+}
+
+void saveReport(const Studio& studio) {
+    const std::string fileName = "report.txt";
+    try {
+        studio.saveReport(fileName);
+        std::cout << "Report saved to " << fileName << "\n";
+    } catch (const std::exception& e) {
+        std::cout << "Saving failed: " << e.what() << "\n";
     }
 }
 
@@ -242,6 +312,10 @@ int main() {
                   << "12. Process photos\n"
                   << "13. Final payment and delivery\n"
                   << "14. Cancel booking\n"
+                  << "15. Search bookings\n"
+                  << "16. Sort bookings\n"
+                  << "17. Action history\n"
+                  << "18. Save report to file\n"
                   << "0. Exit\n";
 
         switch (readInt("Your choice: ")) {
@@ -259,6 +333,10 @@ int main() {
             case 12: processPhotos(studio); break;
             case 13: deliverMaterials(studio); break;
             case 14: cancelBooking(studio); break;
+            case 15: searchBookings(studio); break;
+            case 16: sortBookings(studio); break;
+            case 17: showHistory(studio); break;
+            case 18: saveReport(studio); break;
             case 0: std::cout << "Goodbye!\n"; return 0;
             default: std::cout << "No such option.\n";
         }
