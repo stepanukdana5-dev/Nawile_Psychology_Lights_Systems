@@ -1,8 +1,10 @@
 #pragma once
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <map>
 #include <set>
+#include <stack>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -102,7 +104,83 @@ public:
             busy_[booking->photographerId()].erase({booking->date(), h});
     }
 
+    void log(const std::string& action) { history_.push(action); }
+    const std::stack<std::string>& history() const { return history_; }
+
+    std::vector<const Booking*> searchByClientName(const std::string& query) const {
+        std::vector<const Booking*> result;
+        std::string needle = toLower(query);
+        for (const auto& b : bookings_) {
+            const Client* client = findClient(b.clientId());
+            if (client && toLower(client->name()).find(needle) != std::string::npos) result.push_back(&b);
+        }
+        return result;
+    }
+
+    std::vector<const Booking*> bookingsOnDate(const std::string& date) const {
+        std::vector<const Booking*> result;
+        for (const auto& b : bookings_) {
+            if (b.date() == date) result.push_back(&b);
+        }
+        return result;
+    }
+
+    std::vector<const Booking*> bookingsWithStatus(BookingStatus status) const {
+        std::vector<const Booking*> result;
+        for (const auto& b : bookings_) {
+            if (b.status() == status) result.push_back(&b);
+        }
+        return result;
+    }
+
+    std::vector<const Booking*> bookingsByDate() const {
+        std::vector<const Booking*> result = allBookings();
+        std::sort(result.begin(), result.end(), [](const Booking* a, const Booking* b) {
+            return std::make_pair(a->date(), a->startHour()) < std::make_pair(b->date(), b->startHour());
+        });
+        return result;
+    }
+
+    std::vector<const Booking*> bookingsByPrice() const {
+        std::vector<const Booking*> result = allBookings();
+        std::sort(result.begin(), result.end(),
+                  [](const Booking* a, const Booking* b) { return a->price() > b->price(); });
+        return result;
+    }
+
+    void saveReport(const std::string& fileName) const {
+        std::ofstream out(fileName);
+        if (!out) throw std::runtime_error("cannot open file " + fileName);
+        out << "PHOTO STUDIO REPORT\n\nClients (" << clients_.size() << "):\n";
+        for (const auto& c : clients_) out << "[" << c.id() << "] " << c.name() << ", phone " << c.phone() << "\n";
+        double income = 0;
+        out << "\nBookings (" << bookings_.size() << "):\n";
+        for (const auto* b : bookingsByDate()) {
+            b->print(out);
+            out << "\n";
+            income += b->paid();
+        }
+        out << "\nTotal received: " << money(income) << " UAH\n\nHistory (latest first):\n";
+        std::stack<std::string> copy = history_;
+        while (!copy.empty()) {
+            out << "- " << copy.top() << "\n";
+            copy.pop();
+        }
+        if (!out) throw std::runtime_error("failed to write file " + fileName);
+    }
+
 private:
+    std::vector<const Booking*> allBookings() const {
+        std::vector<const Booking*> result;
+        for (const auto& b : bookings_) result.push_back(&b);
+        return result;
+    }
+
+    static std::string toLower(std::string text) {
+        for (char& ch : text) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        return text;
+    }
+
     static bool isValidDate(const std::string& date) {
         if (date.size() != 10 || date[4] != '-' || date[7] != '-') return false;
         for (int i : {0, 1, 2, 3, 5, 6, 8, 9}) {
@@ -122,6 +200,7 @@ private:
     std::vector<Client> clients_;
     std::vector<Booking> bookings_;
     std::map<int, std::set<std::pair<std::string, int>>> busy_;
+    std::stack<std::string> history_;
     int nextClientId_ = 1;
     int nextBookingId_ = 1;
 };
