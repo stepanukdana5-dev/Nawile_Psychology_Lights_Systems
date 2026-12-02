@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -293,6 +294,70 @@ void saveReport(const Studio& studio) {
     }
 }
 
+void demoStep(int number, const std::string& title, const std::function<void()>& action) {
+    std::cout << "\nStep " << number << ". " << title << "\n";
+    try {
+        action();
+    } catch (const std::exception& e) {
+        std::cout << "  Blocked: " << e.what() << "\n";
+    }
+}
+
+void runDemo() {
+    Studio demo;
+    const std::string date = "2026-12-20";
+    int clientId = demo.addClient("Demo Client", "+380000000000");
+    Booking* booking = nullptr;
+    std::cout << "\n===== Demo scenario (separate data, your records are not changed) =====\n";
+
+    demoStep(1, "Create booking: photographer 1, " + date + ", 10:00, 2 hours", [&] {
+        int id = demo.createBooking(clientId, 1, date, 10, 2).id();
+        booking = demo.findBooking(id);
+        std::cout << "  ";
+        booking->print();
+        std::cout << "\n";
+    });
+    demoStep(2, "Try to book the same photographer at 11:00", [&] {
+        demo.createBooking(clientId, 1, date, 11, 1);
+    });
+    demoStep(3, "Try to start the photo shoot without prepayment", [&] { booking->conductShoot(10); });
+    demoStep(4, "Make the minimum prepayment", [&] {
+        booking->prepay(booking->minPrepayment());
+        std::cout << "  Paid " << money(booking->paid()) << " UAH, status: " << statusName(booking->status()) << "\n";
+    });
+    demoStep(5, "Conduct the photo shoot: 12 photos", [&] {
+        booking->conductShoot(12);
+        std::cout << "  Status: " << statusName(booking->status()) << "\n";
+    });
+    demoStep(6, "Try to cancel after the photo shoot", [&] { demo.cancelBooking(booking->id()); });
+    demoStep(7, "Select 5 best photos", [&] {
+        booking->selectPhotos(5);
+        for (const auto& photo : booking->photosByRating()) std::cout << "  " << photo.info() << "\n";
+    });
+    demoStep(8, "Try to deliver before processing is finished", [&] {
+        booking->deliver(booking->remainingPayment());
+    });
+    demoStep(9, "Process photos from the queue: 3, then 2", [&] {
+        booking->processPhotos(3);
+        std::cout << "  Left in queue: " << booking->photosInQueue() << "\n";
+        booking->processPhotos(2);
+        std::cout << "  Left in queue: " << booking->photosInQueue() << ", status: "
+                  << statusName(booking->status()) << "\n";
+    });
+    demoStep(10, "Final payment and delivery", [&] {
+        booking->deliver(booking->remainingPayment());
+        std::cout << "  Paid " << money(booking->paid()) << " of " << money(booking->price())
+                  << " UAH, status: " << statusName(booking->status()) << "\n";
+    });
+    demoStep(11, "Create a second booking and cancel it", [&] {
+        int id = demo.createBooking(clientId, 2, date, 15, 1).id();
+        std::cout << "  Free hours of photographer 2 before cancel: " << demo.freeHours(2, date).size() << "\n";
+        demo.cancelBooking(id);
+        std::cout << "  Free hours of photographer 2 after cancel: " << demo.freeHours(2, date).size() << "\n";
+    });
+    std::cout << "\nDemo finished.\n";
+}
+
 int main() {
     Studio studio;
 
@@ -316,6 +381,7 @@ int main() {
                   << "16. Sort bookings\n"
                   << "17. Action history\n"
                   << "18. Save report to file\n"
+                  << "19. Run demo scenario\n"
                   << "0. Exit\n";
 
         switch (readInt("Your choice: ")) {
@@ -337,6 +403,7 @@ int main() {
             case 16: sortBookings(studio); break;
             case 17: showHistory(studio); break;
             case 18: saveReport(studio); break;
+            case 19: runDemo(); break;
             case 0: std::cout << "Goodbye!\n"; return 0;
             default: std::cout << "No such option.\n";
         }
