@@ -72,4 +72,3 @@ including the attempts that must be blocked.
 - [x] Day 3: prepayment and photo shoot
 - [x] Day 4: selection, processing, delivery, cancellation
 - [x] Day 5: search, sorting, action history, saving to file
-- [x] Day 6: demo scenario, final README
