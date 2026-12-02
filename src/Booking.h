@@ -123,8 +123,8 @@ public:
         status_ = BookingStatus::Cancelled;
     }
 
-    void print() const {
-        std::cout << "[" << id_ << "] " << date_ << " " << startHour_ << ":00-" << startHour_ + hours_ << ":00"
+    void print(std::ostream& out = std::cout) const {
+        out << "[" << id_ << "] " << date_ << " " << startHour_ << ":00-" << startHour_ + hours_ << ":00"
                   << ", client " << clientId_ << ", photographer " << photographerId_
                   << ", price " << price_ << " UAH, paid " << paid_ << " UAH, status: " << statusName(status_);
     }
